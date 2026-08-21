@@ -1,0 +1,21 @@
+[package]
+name = "fetchr-storage"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+license.workspace = true
+
+[dependencies]
+fetchr-scheduler = { path = "../fetchr-scheduler" }
+rusqlite.workspace = true
+dirs-next = "2.0"
+tokio.workspace = true
+bytes.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+tracing.workspace = true
+sanitize-filename.workspace = true
+percent-encoding.workspace = true
+chrono.workspace = true
+url.workspace = true

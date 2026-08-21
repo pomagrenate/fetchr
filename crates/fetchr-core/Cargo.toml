@@ -1,0 +1,24 @@
+[package]
+name = "fetchr-core"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+license.workspace = true
+
+[dependencies]
+fetchr-http = { path = "../fetchr-http" }
+fetchr-storage = { path = "../fetchr-storage" }
+fetchr-integrity = { path = "../fetchr-integrity" }
+fetchr-scheduler = { path = "../fetchr-scheduler" }
+reqwest.workspace = true
+http.workspace = true
+tokio.workspace = true
+futures-util.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+tracing.workspace = true
+chrono.workspace = true
+uuid.workspace = true
+url.workspace = true
+bytes.workspace = true

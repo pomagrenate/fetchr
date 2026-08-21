@@ -1,0 +1,21 @@
+[package]
+name = "fetchr-cli"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "fetchr"
+path = "src/main.rs"
+
+[dependencies]
+fetchr-core = { path = "../fetchr-core" }
+fetchr-integrity = { path = "../fetchr-integrity" }
+fetchr-daemon = { path = "../fetchr-daemon" }
+serde_json.workspace = true
+clap.workspace = true
+indicatif.workspace = true
+tokio.workspace = true
+tracing-subscriber.workspace = true
+anyhow.workspace = true

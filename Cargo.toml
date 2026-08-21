@@ -1,0 +1,48 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/fetchr-storage",
+    "crates/fetchr-http",
+    "crates/fetchr-integrity",
+    "crates/fetchr-scheduler",
+    "crates/fetchr-core",
+    "crates/fetchr-daemon",
+    "crates/fetchr-extension",
+    "crates/fetchr-desktop",
+    "crates/fetchr-cli",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+authors = ["Fetchr Contributors"]
+license = "MIT"
+repository = "https://github.com/pomagrenate/fetchr"
+rust-version = "1.75"
+
+[workspace.dependencies]
+tokio = { version = "1.38", features = ["full"] }
+tokio-util = { version = "0.7", features = ["codec"] }
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "stream", "gzip", "brotli", "deflate", "json"] }
+futures-util = "0.3"
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+thiserror = "1.0"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+url = { version = "2.5", features = ["serde"] }
+http = "1.1"
+bytes = "1.6"
+clap = { version = "4.5", features = ["derive", "env"] }
+indicatif = "0.17"
+anyhow = "1.0"
+sanitize-filename = "0.5"
+percent-encoding = "2.3"
+uuid = { version = "1.8", features = ["v4", "serde"] }
+chrono = { version = "0.4", features = ["serde"] }
+sha2 = "0.10"
+md5 = "0.7"
+hex = "0.4"
+digest = "0.10"
+rusqlite = { version = "0.31", features = ["bundled"] }
+interprocess = "2.2"

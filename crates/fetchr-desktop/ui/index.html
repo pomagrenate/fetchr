@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Fetchr — Adaptive Download Manager</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+  <div class="app-layout">
+    <!-- Sidebar Navigation -->
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="logo">⚡</div>
+        <div class="brand-title">
+          <h2>Fetchr</h2>
+          <span class="badge-v2">v0.1.0 Daemon Core</span>
+        </div>
+      </div>
+
+      <nav class="nav-menu">
+        <button class="nav-item active" data-tab="downloads">
+          <span class="icon">📥</span> Downloads
+        </button>
+        <button class="nav-item" data-tab="active">
+          <span class="icon">⚡</span> Active Jobs
+        </button>
+        <button class="nav-item" data-tab="completed">
+          <span class="icon">✅</span> Completed
+        </button>
+        <button class="nav-item" data-tab="settings">
+          <span class="icon">⚙️</span> Engine Settings
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="daemon-status">
+          <span class="status-dot online"></span>
+          <span>Daemon Connected</span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Content Area -->
+    <main class="main-content">
+      <!-- Top Action Bar -->
+      <header class="top-header">
+        <div class="header-left">
+          <h1>Download Dashboard</h1>
+          <p class="subtitle">High-performance parallel byte-range engine</p>
+        </div>
+        <div class="header-actions">
+          <button id="btn-add-download" class="btn btn-primary">
+            <span class="icon">+</span> New Download
+          </button>
+        </div>
+      </header>
+
+      <!-- Speed & Stats Bar -->
+      <section class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-icon">🚀</div>
+          <div class="stat-info">
+            <span class="stat-label">Total Speed</span>
+            <span id="stat-total-speed" class="stat-value">0.00 MB/s</span>
+          </div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon">⚡</div>
+          <div class="stat-info">
+            <span class="stat-label">Active Connections</span>
+            <span id="stat-active-conn" class="stat-value">0</span>
+          </div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon">📋</div>
+          <div class="stat-info">
+            <span class="stat-label">Active Jobs</span>
+            <span id="stat-active-jobs" class="stat-value">0 / 3</span>
+          </div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon">📦</div>
+          <div class="stat-info">
+            <span class="stat-label">Downloaded Total</span>
+            <span id="stat-downloaded-total" class="stat-value">0.00 MB</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Real-time Speed Canvas Graph -->
+      <section class="graph-section card">
+        <div class="card-header">
+          <h3>Real-time Bandwidth Monitoring</h3>
+          <span class="graph-legend">● Aggregated Throughput</span>
+        </div>
+        <div class="canvas-container">
+          <canvas id="speedCanvas" height="140"></canvas>
+        </div>
+      </section>
+
+      <!-- Download Tasks List Section -->
+      <section class="tasks-section card">
+        <div class="card-header">
+          <h3>Download Tasks</h3>
+          <div class="filter-group">
+            <input type="text" id="task-search" placeholder="Search tasks or URLs..." class="input-search">
+          </div>
+        </div>
+
+        <div class="task-table-container">
+          <table class="task-table">
+            <thead>
+              <tr>
+                <th>Status</th>
+                <th>File / URL</th>
+                <th>Progress & Speed</th>
+                <th>Size</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="task-table-body">
+              <tr class="empty-row">
+                <td colspan="5">No active download tasks. Click <strong>+ New Download</strong> to add a task.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- New Download Modal -->
+  <div id="modal-add" class="modal-overlay hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>New Download Task</h3>
+        <button id="modal-close" class="btn-icon">&times;</button>
+      </div>
+      <form id="form-add-task">
+        <div class="form-group">
+          <label for="input-url">File Download URL *</label>
+          <input type="url" id="input-url" placeholder="https://example.com/large-archive.zip" required>
+        </div>
+        <div class="form-group">
+          <label for="input-filename">Save As (Optional)</label>
+          <input type="text" id="input-filename" placeholder="custom_name.zip">
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="input-connections">Parallel Connections</label>
+            <input type="number" id="input-connections" value="4" min="1" max="32">
+          </div>
+          <div class="form-group">
+            <label for="input-sha256">SHA-256 Hash (Optional)</label>
+            <input type="text" id="input-sha256" placeholder="Expected hex digest">
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" id="btn-cancel-modal" class="btn btn-secondary">Cancel</button>
+          <button type="submit" class="btn btn-primary">Start Download</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
