@@ -21,16 +21,28 @@ document.addEventListener('DOMContentLoaded', () => {
   formAddTask.addEventListener('submit', async (e) => {
     e.preventDefault();
     const url = document.getElementById('input-url').value.trim();
-    const output = document.getElementById('input-filename').value.trim();
+    const filename = document.getElementById('input-filename').value.trim();
+    const destination = document.getElementById('input-destination').value.trim();
     const connections = parseInt(document.getElementById('input-connections').value, 10);
 
     if (!url) return;
+
+    let output = filename || null;
+    if (destination) {
+      const sep = destination.includes('/') ? '/' : '\\';
+      const cleanDest = destination.replace(/[/\\]+$/, '');
+      if (filename) {
+        output = `${cleanDest}${sep}${filename}`;
+      } else {
+        output = cleanDest;
+      }
+    }
 
     try {
       await fetch('/api/tasks', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ url, output: output || null, connections })
+        body: JSON.stringify({ url, output, connections })
       });
       formAddTask.reset();
       modalAdd.classList.add('hidden');

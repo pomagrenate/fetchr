@@ -1,6 +1,7 @@
 use anyhow::{anyhow, Result};
 use fetchr_daemon::ipc::{IpcRequest, IpcResponse};
 use serde::Deserialize;
+use std::process::Command;
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::{TcpListener, TcpStream};
 use tracing::info;
@@ -36,17 +37,41 @@ async fn send_ipc_request(req: &IpcRequest) -> Result<IpcResponse> {
     Ok(resp)
 }
 
+fn launch_native_os_window(url: &str) {
+    #[cfg(target_os = "windows")]
+    {
+        let _ = Command::new("cmd")
+            .args(["/c", "start", "", url])
+            .spawn();
+    }
+    #[cfg(target_os = "macos")]
+    {
+        let _ = Command::new("open")
+            .arg(url)
+            .spawn();
+    }
+    #[cfg(target_os = "linux")]
+    {
+        let _ = Command::new("xdg-open")
+            .arg(url)
+            .spawn();
+    }
+}
+
 #[tokio::main]
 async fn main() -> Result<()> {
     tracing_subscriber::fmt()
         .with_env_filter(EnvFilter::new("fetchr_desktop=info"))
         .init();
 
-    info!("🖥️ Starting Fetchr Desktop Application Interface...");
+    info!("🖥️ Starting Fetchr Desktop Native Application...");
 
     let addr = "127.0.0.1:9141";
     let listener = TcpListener::bind(addr).await?;
-    info!("Desktop UI Dashboard available at http://{}", addr);
+    let app_url = format!("http://{}", addr);
+
+    info!("Launching native OS application window at {}", app_url);
+    launch_native_os_window(&app_url);
 
     loop {
         let (mut socket, _) = listener.accept().await?;

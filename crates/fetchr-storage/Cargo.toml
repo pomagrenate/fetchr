@@ -10,7 +10,7 @@ homepage.workspace = true
 documentation.workspace = true
 
 [dependencies]
-fetchr-scheduler = { path = "../fetchr-scheduler", version = "0.1.0" }
+fetchr-scheduler = { path = "../fetchr-scheduler", version = "0.1.1" }
 serde.workspace = true
 serde_json.workspace = true
 tokio.workspace = true

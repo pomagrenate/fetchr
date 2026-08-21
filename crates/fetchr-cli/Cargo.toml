@@ -14,9 +14,9 @@ name = "fetchr"
 path = "src/main.rs"
 
 [dependencies]
-fetchr-core = { path = "../fetchr-core", version = "0.1.0" }
-fetchr-integrity = { path = "../fetchr-integrity", version = "0.1.0" }
-fetchr-daemon = { path = "../fetchr-daemon", version = "0.1.0" }
+fetchr-core = { path = "../fetchr-core", version = "0.1.1" }
+fetchr-integrity = { path = "../fetchr-integrity", version = "0.1.1" }
+fetchr-daemon = { path = "../fetchr-daemon", version = "0.1.1" }
 serde_json.workspace = true
 clap.workspace = true
 indicatif.workspace = true

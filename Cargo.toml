@@ -10,10 +10,11 @@ members = [
     "crates/fetchr-extension",
     "crates/fetchr-desktop",
     "crates/fetchr-cli",
+    "benchmarks/fetchr-bench",
 ]
 
 [workspace.package]
-version = "0.1.0"
+version = "0.1.1"
 edition = "2021"
 authors = ["Fetchr Contributors"]
 license = "MIT"

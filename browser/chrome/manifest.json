@@ -1,0 +1,18 @@
+{
+  "manifest_version": 3,
+  "name": "Fetchr Download Manager Interceptor",
+  "version": "0.1.0",
+  "description": "Automatically intercepts web page clicks on download links and routes them to Fetchr high-speed download engine.",
+  "permissions": [
+    "downloads",
+    "nativeMessaging",
+    "notifications",
+    "storage"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "icons": {
+    "128": "icon.png"
+  }
+}

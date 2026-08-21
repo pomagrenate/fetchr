@@ -1,0 +1,25 @@
+[package]
+name = "fetchr-bench"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+license.workspace = true
+description = "High-performance benchmark suite proving multi-connection download speedups for Fetchr."
+repository.workspace = true
+homepage.workspace = true
+documentation.workspace = true
+
+[[bin]]
+name = "fetchr-bench"
+path = "src/main.rs"
+
+[dependencies]
+fetchr-core = { path = "../../crates/fetchr-core", version = "0.1.1" }
+fetchr-scheduler = { path = "../../crates/fetchr-scheduler", version = "0.1.1" }
+fetchr-integrity = { path = "../../crates/fetchr-integrity", version = "0.1.1" }
+tokio.workspace = true
+criterion = { version = "0.5", features = ["async_tokio"] }
+reqwest.workspace = true
+bytes.workspace = true
+indicatif.workspace = true
+tempfile = "3.10"

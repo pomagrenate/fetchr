@@ -1,0 +1,9 @@
+{
+  "name": "com.fetchr.downloader",
+  "description": "Fetchr Native Messaging Host for Automatic Download Interception",
+  "path": "fetchr-extension.exe",
+  "type": "stdio",
+  "allowed_origins": [
+    "chrome-extension://*/"
+  ]
+}

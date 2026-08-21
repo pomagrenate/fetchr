@@ -10,10 +10,10 @@ homepage.workspace = true
 documentation.workspace = true
 
 [dependencies]
-fetchr-http = { path = "../fetchr-http", version = "0.1.0" }
-fetchr-scheduler = { path = "../fetchr-scheduler", version = "0.1.0" }
-fetchr-storage = { path = "../fetchr-storage", version = "0.1.0" }
-fetchr-integrity = { path = "../fetchr-integrity", version = "0.1.0" }
+fetchr-http = { path = "../fetchr-http", version = "0.1.1" }
+fetchr-scheduler = { path = "../fetchr-scheduler", version = "0.1.1" }
+fetchr-storage = { path = "../fetchr-storage", version = "0.1.1" }
+fetchr-integrity = { path = "../fetchr-integrity", version = "0.1.1" }
 reqwest.workspace = true
 serde.workspace = true
 serde_json.workspace = true
