@@ -317,59 +317,68 @@ Download the appropriate binary for your architecture.
 Fetchr requires a stable Rust toolchain.
 
 ```bash
-git clone https://github.com/yourname/fetchr.git
+git clone https://github.com/pomagrenate/fetchr.git
 cd fetchr
 
+# Build release binaries
 cargo build --release
-```
-
-The resulting optimized binary can be found under:
-
-```text
-target/release/
 ```
 
 ---
 
-## Usage
+## How to Run & Download Files
 
-### Download a File
+### 🖥️ Option 1: Desktop Application UI Dashboard
 
+Fetchr includes a modern responsive desktop dashboard (`fetchr-desktop`) with real-time speed graphs and chunk visualizations.
+
+1. **Start the Background Daemon Service**:
+   ```bash
+   cargo run -p fetchr-daemon
+   # or running precompiled: ./target/release/fetchr-daemon
+   ```
+
+2. **Start the Desktop UI Dashboard**:
+   ```bash
+   cargo run -p fetchr-desktop
+   # or running precompiled: ./target/release/fetchr-desktop
+   ```
+
+3. **Open the Dashboard in your Browser**:
+   Navigate to **`http://127.0.0.1:9141`**
+
+4. **Add & Manage Downloads in UI**:
+   - Click the **+ New Download** button.
+   - Enter your file download URL (e.g. `https://example.com/archive.zip`), optional filename, and connection count.
+   - Click **Start Download**.
+   - Monitor real-time throughput on the canvas graph and manage tasks (`Pause`, `Resume`, `Cancel`).
+
+---
+
+### 💻 Option 2: Command Line Interface (CLI)
+
+#### Direct Standalone Download
 ```bash
-fetchr https://example.com/file.zip
+cargo run -p fetchr-cli -- https://example.com/file.zip
 ```
 
-### Specify an Output File
-
+#### Specify Output Filename & Parallel Connections
 ```bash
-fetchr https://example.com/file.zip -o archive.zip
+cargo run -p fetchr-cli -- https://example.com/ubuntu.iso -o ubuntu.iso -c 8
 ```
 
-### Control Connections
-
+#### Manage Downloads via Background Daemon (IPC Mode)
 ```bash
-fetchr https://example.com/file.iso --connections 8
+# Add task to background queue
+cargo run -p fetchr-cli -- add https://example.com/large-archive.zip
+
+# List all queued/active daemon tasks
+cargo run -p fetchr-cli -- list
+
+# Pause or Resume tasks by ID
+cargo run -p fetchr-cli -- pause <TASK_ID>
+cargo run -p fetchr-cli -- resume <TASK_ID>
 ```
-
-### Resume a Download
-
-```bash
-fetchr --resume https://example.com/file.iso
-```
-
-### Limit Download Speed
-
-```bash
-fetchr https://example.com/file.iso --limit-rate 50MB
-```
-
-### Download to a Directory
-
-```bash
-fetchr https://example.com/file.zip --output-dir ~/Downloads
-```
-
-> Command-line options are part of the evolving API during early development.
 
 ---
 
