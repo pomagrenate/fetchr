@@ -4,18 +4,20 @@ version.workspace = true
 edition.workspace = true
 authors.workspace = true
 license.workspace = true
+description = "Task persistence, file naming, and metadata storage for Fetchr."
+repository.workspace = true
+homepage.workspace = true
+documentation.workspace = true
 
 [dependencies]
-fetchr-scheduler = { path = "../fetchr-scheduler" }
-rusqlite.workspace = true
-dirs-next = "2.0"
-tokio.workspace = true
-bytes.workspace = true
+fetchr-scheduler = { path = "../fetchr-scheduler", version = "0.1.0" }
 serde.workspace = true
 serde_json.workspace = true
+tokio.workspace = true
+url.workspace = true
 thiserror.workspace = true
-tracing.workspace = true
 sanitize-filename.workspace = true
 percent-encoding.workspace = true
 chrono.workspace = true
-url.workspace = true
+rusqlite.workspace = true
+dirs-next = "2.0"

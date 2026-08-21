@@ -448,6 +448,7 @@ dependencies = [
  "indicatif",
  "serde_json",
  "tokio",
+ "tracing",
  "tracing-subscriber",
 ]
 
@@ -455,21 +456,18 @@ dependencies = [
 name = "fetchr-core"
 version = "0.1.0"
 dependencies = [
- "bytes",
  "chrono",
  "fetchr-http",
  "fetchr-integrity",
  "fetchr-scheduler",
  "fetchr-storage",
  "futures-util",
- "http",
  "reqwest",
  "serde",
  "serde_json",
  "thiserror 1.0.69",
  "tokio",
  "tracing",
- "url",
  "uuid",
 ]
 
@@ -534,6 +532,7 @@ dependencies = [
 name = "fetchr-integrity"
 version = "0.1.0"
 dependencies = [
+ "digest",
  "hex",
  "md5",
  "serde",
@@ -548,8 +547,7 @@ name = "fetchr-scheduler"
 version = "0.1.0"
 dependencies = [
  "serde",
- "serde_json",
- "tokio",
+ "thiserror 1.0.69",
  "tracing",
 ]
 
@@ -557,7 +555,6 @@ dependencies = [
 name = "fetchr-storage"
 version = "0.1.0"
 dependencies = [
- "bytes",
  "chrono",
  "dirs-next",
  "fetchr-scheduler",
@@ -568,7 +565,6 @@ dependencies = [
  "serde_json",
  "thiserror 1.0.69",
  "tokio",
- "tracing",
  "url",
 ]
 

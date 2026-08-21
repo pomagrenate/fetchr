@@ -4,13 +4,17 @@ version.workspace = true
 edition.workspace = true
 authors.workspace = true
 license.workspace = true
+description = "Browser Native Messaging Host integration binary for Fetchr."
+repository.workspace = true
+homepage.workspace = true
+documentation.workspace = true
 
 [[bin]]
 name = "fetchr-extension"
 path = "src/main.rs"
 
 [dependencies]
-fetchr-daemon = { path = "../fetchr-daemon" }
+fetchr-daemon = { path = "../fetchr-daemon", version = "0.1.0" }
 serde.workspace = true
 serde_json.workspace = true
 tokio.workspace = true

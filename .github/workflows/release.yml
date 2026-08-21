@@ -6,6 +6,9 @@ on:
       - 'v*'
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build-release:
     name: Build Binary Artifacts (${{ matrix.target }})
@@ -76,16 +79,33 @@ jobs:
       - name: Install Rust Toolchain
         uses: dtolnay/rust-toolchain@stable
 
-      - name: Publish to Crates.io
+      - name: Publish Crates in Topological Dependency Order
         env:
           CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}
         run: |
+          echo "Publishing fetchr-storage..."
           cargo publish --package fetchr-storage --token $CARGO_REGISTRY_TOKEN || true
+          sleep 15
+          echo "Publishing fetchr-http..."
           cargo publish --package fetchr-http --token $CARGO_REGISTRY_TOKEN || true
+          sleep 15
+          echo "Publishing fetchr-integrity..."
           cargo publish --package fetchr-integrity --token $CARGO_REGISTRY_TOKEN || true
+          sleep 15
+          echo "Publishing fetchr-scheduler..."
           cargo publish --package fetchr-scheduler --token $CARGO_REGISTRY_TOKEN || true
+          sleep 15
+          echo "Publishing fetchr-core..."
           cargo publish --package fetchr-core --token $CARGO_REGISTRY_TOKEN || true
+          sleep 15
+          echo "Publishing fetchr-daemon..."
           cargo publish --package fetchr-daemon --token $CARGO_REGISTRY_TOKEN || true
+          sleep 15
+          echo "Publishing fetchr-extension..."
           cargo publish --package fetchr-extension --token $CARGO_REGISTRY_TOKEN || true
+          sleep 15
+          echo "Publishing fetchr-desktop..."
           cargo publish --package fetchr-desktop --token $CARGO_REGISTRY_TOKEN || true
+          sleep 15
+          echo "Publishing fetchr-cli..."
           cargo publish --package fetchr-cli --token $CARGO_REGISTRY_TOKEN || true

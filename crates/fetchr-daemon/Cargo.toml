@@ -4,14 +4,18 @@ version.workspace = true
 edition.workspace = true
 authors.workspace = true
 license.workspace = true
+description = "Background daemon service and IPC JSON-RPC listener for Fetchr."
+repository.workspace = true
+homepage.workspace = true
+documentation.workspace = true
 
 [[bin]]
 name = "fetchr-daemon"
 path = "src/main.rs"
 
 [dependencies]
-fetchr-core = { path = "../fetchr-core" }
-fetchr-storage = { path = "../fetchr-storage" }
+fetchr-core = { path = "../fetchr-core", version = "0.1.0" }
+fetchr-storage = { path = "../fetchr-storage", version = "0.1.0" }
 serde.workspace = true
 serde_json.workspace = true
 tokio.workspace = true
