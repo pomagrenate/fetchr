@@ -1,0 +1,109 @@
+# Baseline Performance
+# Reference performance without network degradation
+# Provides baseline metrics for comparison with other workloads
+
+workload:
+  name: "Baseline Performance"
+  category: "reference"
+  description: "Baseline performance without network degradation"
+
+network_conditions:
+  latency_ms: 0  # No artificial latency
+  loss_rate: 0.0  # No packet loss
+  bandwidth_mbps: 0  # Unlimited (local testing)
+
+test_files:
+  - name: "10MB.bin"
+    size_mb: 10
+    description: "Small file for quick baseline testing"
+  - name: "100MB.bin"
+    size_mb: 100
+    description: "Medium file for standard baseline testing"
+  - name: "1GB.bin"
+    size_mb: 1024
+    description: "Large file for comprehensive baseline testing"
+
+concurrency_levels:
+  - 4  # Standard concurrency level
+
+iterations: 5  # More iterations for statistical significance
+
+metrics_focus:
+  - throughput_mbps
+  - cpu_usage_percent
+  - memory_usage_mb
+  - completion_time_seconds
+  - efficiency_ratio
+
+success_criteria:
+  min_throughput_mbps: 0  # No minimum for baseline
+  max_cpu_usage_percent: 100  # No limit for baseline
+  max_memory_mb: 1024  # No limit for baseline
+
+engine_parameters:
+  fetchr:
+    connections: 4
+    adaptive: false
+    no_resume: true
+  aria2:
+    connections: 4
+    split: true
+  curl:
+    single_connection: true
+  axel:
+    connections: 4
+
+analysis:
+  reference_performance: true
+  engine_comparison: true
+  resource_efficiency: true
+  statistical_significance: true
+
+baseline_purpose:
+  - "Establish reference performance metrics"
+  - "Compare engine efficiency under ideal conditions"
+  - "Identify inherent engine characteristics"
+  - "Provide baseline for workload impact analysis"
+
+statistical_analysis:
+  confidence_level: 0.95  # 95% confidence interval
+  outlier_detection: true
+  outlier_method: "iqr"  # Interquartile range method
+  require_min_samples: 3  # Minimum samples for statistical analysis
+
+expected_characteristics:
+  fetchr:
+    expected_throughput: "high"
+    expected_cpu: "moderate"
+    expected_memory: "moderate"
+    notes: "Should perform well with optimal concurrency"
+  aria2:
+    expected_throughput: "high"
+    expected_cpu: "moderate"
+    expected_memory: "high"
+    notes: "Established multi-connection engine"
+  curl:
+    expected_throughput: "moderate"
+    expected_cpu: "low"
+    expected_memory: "low"
+    notes: "Single-connection baseline"
+  axel:
+    expected_throughput: "moderate"
+    expected_cpu: "moderate"
+    expected_memory: "low"
+    notes: "Classic multi-threaded downloader"
+
+comparison_metrics:
+  - metric: "throughput_efficiency"
+    description: "Throughput per unit of CPU"
+    formula: "throughput_mbps / cpu_usage_percent"
+  - metric: "memory_efficiency"
+    description: "Throughput per unit of memory"
+    formula: "throughput_mbps / memory_mb"
+  - metric: "overall_efficiency"
+    description: "Combined resource efficiency"
+    formula: "throughput_mbps / (cpu_usage_percent * memory_mb / 100)"
+
+cleanup:
+  remove_test_files: true
+  verify_integrity: true

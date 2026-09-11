@@ -4,3 +4,11 @@
 *.db
 .DS_Store
 Thumbs.db
+
+# Test downloads and benchmark binaries
+*.bin
+*.bin.fetchr
+*.dat
+*.iso
+benchmarks/test_server/*.bin
+benchmarks/tools/

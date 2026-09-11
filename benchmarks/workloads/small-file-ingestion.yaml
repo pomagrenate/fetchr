@@ -1,0 +1,134 @@
+# Batch Small-File High-Concurrency Ingestion
+# Tests HTTP protocol efficiency with many small files
+# Measures connection pooling, HTTP/2 multiplexing, and scheduling overhead
+
+workload:
+  name: "Batch Small-File Ingestion"
+  category: "protocol_efficiency"
+  description: "HTTP connection pooling and multiplexing efficiency"
+
+network_conditions:
+  latency_ms: 10  # Simulate moderate latency
+  loss_rate: 0.001  # Low packet loss
+  bandwidth_mbps: 1000  # High bandwidth for many small files
+
+test_files:
+  - pattern: "small_*.bin"
+    count: 10000  # 10,000 small files
+    size_range_mb:
+      min: 0.01  # 10 KB
+      max: 0.5   # 500 KB
+    size_distribution: "uniform"  # Uniform distribution of sizes
+    description: "Large batch of small files for protocol efficiency testing"
+
+concurrency_levels:
+  - 16  # High concurrency for connection pooling
+  - 32  # Maximum concurrency for HTTP/2 multiplexing
+
+iterations: 3
+
+metrics_focus:
+  - connection_pool_efficiency
+  - http2_multiplexing_efficiency
+  - files_per_second
+  - protocol_overhead_ratio
+  - scheduling_overhead_ms
+  - dns_resolution_time
+  - tcp_handshake_time
+
+success_criteria:
+  min_files_per_second: 100  # At least 100 files/second
+  max_protocol_overhead_percent: 15  # Protocol overhead should be <15%
+  max_scheduling_overhead_ms: 10  # Scheduling overhead per file
+
+protocol_tests:
+  - protocol: "http1.1"
+    description: "HTTP/1.1 with Keep-Alive connection pooling"
+    keep_alive: true
+    pipelining: false
+  - protocol: "http2"
+    description: "HTTP/2 with multiplexing"
+    multiplexing: true
+    server_push: false
+
+connection_pooling_tests:
+  - test: "max_connections_per_host"
+    description: "Maximum concurrent connections per host"
+    values: [6, 12, 24]
+  - test: "connection_reuse_rate"
+    description: "Rate of connection reuse across files"
+    target_percent: 90  # 90% connection reuse target
+  - test: "connection_idle_timeout"
+    description: "Connection idle timeout behavior"
+    values: [30, 60, 120]  # seconds
+
+engine_parameters:
+  fetchr:
+    connections: [16, 32]
+    adaptive: false
+    no_resume: true
+    http_version: "auto"  # Test both HTTP/1.1 and HTTP/2
+    connection_pooling: true
+  aria2:
+    connections: [16, 32]
+    split: false  # Don't split small files
+    http_version: "auto"
+  curl:
+    single_connection: false
+    parallel_downloads: true
+    max_parallel: [16, 32]
+  axel:
+    connections: [16, 32]
+    http_version: "1.1"
+
+analysis:
+  connection_pooling_efficiency: true
+  http2_multiplexing_benefits: true
+  protocol_overhead_analysis: true
+  scheduling_overhead_analysis: true
+  dns_caching_effectiveness: true
+
+performance_characteristics:
+  fetchr:
+    expected_bottleneck: "protocol_overhead"
+    connection_pooling: "excellent"
+    http2_support: "full"
+  aria2:
+    expected_bottleneck: "connection_overhead"
+    connection_pooling: "good"
+    http2_support: "limited"
+  curl:
+    expected_bottleneck: "sequential_processing"
+    connection_pooling: "moderate"
+    http2_support: "good"
+  axel:
+    expected_bottleneck: "connection_management"
+    connection_pooling: "basic"
+    http2_support: "none"
+
+scaling_analysis:
+  - metric: "throughput_scaling"
+    description: "How throughput scales with concurrency"
+    expected_pattern: "sublinear"  # Due to protocol overhead
+  - metric: "latency_impact"
+    description: "Impact of latency on small file transfers"
+    expected_pattern: "significant"  # Small files affected by latency
+  - metric: "batch_efficiency"
+    description: "Efficiency gains from batching"
+    expected_pattern: "diminishing_returns"  # After certain concurrency
+
+special_considerations:
+  dns_resolution:
+    cache_dns: true
+    dns_timeout_ms: 5000
+  tcp_settings:
+    tcp_fast_open: true
+    tcp_nodelay: true
+  file_system:
+    use_temp_directory: true
+    batch_size: 1000  # Process in batches of 1000 files
+
+cleanup:
+  remove_test_files: true
+  cleanup_temp_directory: true
+  verify_disk_space: true

@@ -1,0 +1,59 @@
+# High-Bandwidth, High-Latency Saturation (Long Fat Networks - LFN)
+# Simulates 1 Gbps / 10 Gbps pipes with high RTT and light packet drops
+# Tests concurrency scaling and TCP window saturation
+
+workload:
+  name: "High-Bandwidth High-Latency Saturation"
+  category: "network_performance"
+  description: "Long Fat Network simulation with TCP window saturation testing"
+
+network_conditions:
+  latency_ms: 50
+  loss_rate: 0.002  # 0.2% packet loss
+  bandwidth_mbps: 1000  # 1 Gbps simulation
+
+test_files:
+  - name: "100MB.bin"
+    size_mb: 100
+    description: "Medium file for quick LFN testing"
+  - name: "1GB.bin"
+    size_mb: 1024
+    description: "Large file for sustained throughput testing"
+
+concurrency_levels:
+  - 4   # Baseline concurrency
+  - 8   # Moderate concurrency
+  - 16  # High concurrency
+  - 32  # Maximum concurrency
+
+iterations: 3
+
+metrics_focus:
+  - throughput_mbps
+  - tcp_window_utilization
+  - concurrency_efficiency
+  - packet_retransmission_rate
+
+success_criteria:
+  min_throughput_mbps: 800  # At least 80% of simulated bandwidth
+  max_cpu_usage_percent: 80
+  max_memory_mb: 512
+
+engine_parameters:
+  fetchr:
+    connections: [4, 8, 16, 32]
+    adaptive: false
+    no_resume: true
+  aria2:
+    connections: [4, 8, 16, 32]
+    split: true
+  curl:
+    single_connection: true
+  axel:
+    connections: [4, 8, 16, 32]
+
+analysis:
+  tcp_window_analysis: true
+  concurrency_scaling: true
+  bandwidth_saturation: true
+  packet_loss_impact: true

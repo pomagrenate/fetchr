@@ -17,6 +17,7 @@ path = "src/main.rs"
 fetchr-core = { path = "../../crates/fetchr-core", version = "0.1.1" }
 fetchr-scheduler = { path = "../../crates/fetchr-scheduler", version = "0.1.1" }
 fetchr-integrity = { path = "../../crates/fetchr-integrity", version = "0.1.1" }
+fetchr-storage = { path = "../../crates/fetchr-storage", version = "0.1.1" }
 tokio.workspace = true
 criterion = { version = "0.5", features = ["async_tokio"] }
 reqwest.workspace = true

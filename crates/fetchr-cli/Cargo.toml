@@ -8,6 +8,8 @@ description = "Command-line interface (CLI) for Fetchr download engine."
 repository.workspace = true
 homepage.workspace = true
 documentation.workspace = true
+keywords.workspace = true
+categories.workspace = true
 
 [[bin]]
 name = "fetchr"

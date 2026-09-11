@@ -8,6 +8,8 @@ description = "Core download orchestrator engine, rate limiter, and queue manage
 repository.workspace = true
 homepage.workspace = true
 documentation.workspace = true
+keywords.workspace = true
+categories.workspace = true
 
 [dependencies]
 fetchr-http = { path = "../fetchr-http", version = "0.1.1" }

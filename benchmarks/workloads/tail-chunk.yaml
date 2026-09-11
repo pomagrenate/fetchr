@@ -1,0 +1,107 @@
+# Slow Connection Stalling & Dynamic Resegmentation (Tail-Chunk Problem)
+# Tests adaptive scheduling behavior when one chunk degrades
+# Verifies dynamic re-chunking and worker thread utilization
+
+workload:
+  name: "Slow Connection Stalling"
+  category: "adaptive_behavior"
+  description: "Dynamic re-segmentation under degraded conditions"
+
+network_conditions:
+  latency_ms: 0
+  loss_rate: 0.0
+  bandwidth_mbps: 0  # Unlimited (local testing)
+
+test_files:
+  - name: "100MB.bin"
+    size_mb: 100
+    description: "Medium file for tail-chunk testing"
+
+concurrency_levels:
+  - 8   # Multiple workers to show adaptive behavior
+
+iterations: 5  # More iterations to test adaptive consistency
+
+adaptive_throttle:
+  enabled: true
+  throttle_chunks: ["0"]  # Throttle first chunk
+  throttle_speed_bps: 10000  # 10 KB/s (severe degradation)
+  throttle_duration_percent: 80  # Throttle for 80% of the download
+
+metrics_focus:
+  - adaptive_rechunking_events
+  - worker_thread_utilization
+  - tail_chunk_completion_time
+  - dynamic_range_redistribution
+  - overall_completion_time_vs_ideal
+
+success_criteria:
+  max_tail_chunk_delay_percent: 20  # Tail chunk shouldn't delay >20% of total time
+  min_worker_utilization_percent: 70  # Workers should stay busy
+  adaptive_response_time_ms: 1000  # Should detect and respond within 1 second
+
+adaptive_behavior_tests:
+  - test: "slow_chunk_detection"
+    description: "Detect when a chunk is significantly slower than others"
+    threshold_percent: 50  # 50% slower than average triggers detection
+  - test: "dynamic_resplitting"
+    description: "Split lagging range across idle workers"
+    min_split_size: 1048576  # Minimum 1MB to split
+  - test: "worker_redistribution"
+    description: "Reassign idle workers to help with lagging chunks"
+    idle_threshold_ms: 5000  # 5 seconds idle triggers redistribution
+
+engine_parameters:
+  fetchr:
+    connections: 8
+    adaptive: true  # Enable adaptive scheduling
+    no_resume: true
+    adaptive_config:
+      sample_interval_ms: 1000
+      cooldown_interval_ms: 2000
+      growth_threshold: 0.05
+      decay_threshold: 0.10
+  aria2:
+    connections: 8
+    adaptive: false  # aria2 doesn't support adaptive rescheduling
+  curl:
+    single_connection: true
+    adaptive: false
+  axel:
+    connections: 8
+    adaptive: false  # axel has limited adaptive behavior
+
+analysis:
+  adaptive_effectiveness: true
+  worker_utilization_analysis: true
+  completion_time_distribution: true
+  resplitting_efficiency: true
+
+expected_behavior:
+  fetchr:
+    description: "Should detect slow chunk and redistribute work"
+    adaptive_resplitting: true
+    worker_utilization: "high"
+  aria2:
+    description: "Will wait for slow chunk without adaptation"
+    adaptive_resplitting: false
+    worker_utilization: "degraded"
+  curl:
+    description: "Single connection, not applicable"
+    adaptive_resplitting: false
+    worker_utilization: "N/A"
+  axel:
+    description: "Limited adaptive behavior"
+    adaptive_resplitting: false
+    worker_utilization: "moderate"
+
+scenarios:
+  - scenario: "gradual_degradation"
+    description: "Chunk gradually slows down over time"
+    throttle_curve: "linear"
+  - scenario: "sudden_degradation"
+    description: "Chunk suddenly becomes very slow"
+    throttle_curve: "step"
+  - scenario: "intermittent_degradation"
+    description: "Chunk alternates between fast and slow"
+    throttle_curve: "sine"

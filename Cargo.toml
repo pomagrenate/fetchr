@@ -11,6 +11,7 @@ members = [
     "crates/fetchr-desktop",
     "crates/fetchr-cli",
     "benchmarks/fetchr-bench",
+    "benchmarks/mock-server",
 ]
 
 [workspace.package]
@@ -18,10 +19,12 @@ version = "0.1.1"
 edition = "2021"
 authors = ["Fetchr Contributors"]
 license = "MIT"
-description = "Blazing-fast, adaptive file downloader engine and management service built in Rust."
+description = "Blazing-fast, adaptive multi-connection file downloader engine and management service built in Rust."
 repository = "https://github.com/pomagrenate/fetchr"
 homepage = "https://github.com/pomagrenate/fetchr"
 documentation = "https://docs.rs/fetchr"
+keywords = ["download-manager", "parallel", "http-range", "async", "cli"]
+categories = ["command-line-utilities", "asynchronous", "network-programming"]
 rust-version = "1.75"
 
 [workspace.dependencies]

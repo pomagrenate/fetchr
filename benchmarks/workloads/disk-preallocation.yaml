@@ -1,0 +1,83 @@
+# Extreme Disk Pre-allocation & Non-Sequential Chunk Assembly
+# Tests storage I/O characteristics with large files and random writes
+# Measures physical disk fragmentation and write amplification
+
+workload:
+  name: "Extreme Disk Pre-allocation"
+  category: "storage_performance"
+  description: "Non-sequential chunk assembly and fragmentation analysis"
+
+network_conditions:
+  latency_ms: 0
+  loss_rate: 0.0
+  bandwidth_mbps: 0  # Unlimited (local testing)
+
+test_files:
+  - name: "5GB.bin"
+    size_mb: 5120
+    description: "Large file for fragmentation testing"
+  - name: "20GB.bin"
+    size_mb: 20480
+    description: "Very large file for extended fragmentation analysis"
+  - name: "50GB.bin"
+    size_mb: 51200
+    description: "Massive file for extreme fragmentation testing"
+
+concurrency_levels:
+  - 8   # Moderate concurrency for random writes
+  - 16  # High concurrency for maximum fragmentation pressure
+
+iterations: 2  # Fewer iterations due to large file sizes
+
+metrics_focus:
+  - fragmentation_count
+  - write_amplification_ratio
+  - disk_io_wait_latency_ms
+  - preallocation_time_ms
+  - physical_extent_count
+
+success_criteria:
+  max_fragments: 10  # Keep fragmentation minimal
+  max_write_amplification: 1.5  # Maximum 50% write amplification
+  max_io_wait_ms: 100
+
+preallocation_methods:
+  - method: "set_file_valid_data"  # Windows specific
+    description: "SetFileValidData for instant allocation"
+  - method: "fallocate"  # Linux specific
+    description: "fallocate for contiguous allocation"
+  - method: "sparse_allocation"
+    description: "Sparse file allocation"
+  - method: "on_the_fly"
+    description: "On-the-fly allocation without preallocation"
+
+engine_parameters:
+  fetchr:
+    connections: [8, 16]
+    adaptive: false
+    no_resume: true
+    preallocation: "auto"  # Test all methods
+  aria2:
+    connections: [8, 16]
+    preallocation: true
+  curl:
+    single_connection: true
+    preallocation: false
+  axel:
+    connections: [8, 16]
+    preallocation: true
+
+analysis:
+  fragmentation_analysis: true
+  write_pattern_analysis: true
+  preallocation_effectiveness: true
+  disk_io_pressure: true
+
+disk_requirements:
+  min_free_space_gb: 100
+  recommended_type: "NVMe SSD"
+  min_write_speed_mbps: 500
+
+cleanup:
+  remove_test_files: true
+  verify_disk_space: true

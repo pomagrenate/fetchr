@@ -10,7 +10,8 @@ use tracing::{info, warn};
 
 use fetchr_http::{HttpClient, HttpClientConfig, RemoteMetadata};
 use fetchr_scheduler::{
-    partition_file, AdaptiveScheduler, ChunkStatus, SchedulerConfig, DEFAULT_CHUNK_SIZE,
+    calculate_chunk_size, partition_file, AdaptiveScheduler, Chunk, ChunkStatus, ConcurrencyDecision,
+    SchedulerConfig,
 };
 use fetchr_storage::{extract_filename, resolve_unique_path, DiskWriter, DownloadMetadata};
 
@@ -129,8 +130,9 @@ impl DownloadEngine {
             .content_length
             .ok_or_else(|| DownloadError::InvalidConfig("Content-Length required for range download".to_string()))?;
 
-        // Partition file into chunks
-        let mut chunks = partition_file(total_bytes, DEFAULT_CHUNK_SIZE);
+        // Dynamic chunk partitioning based on file size and connection count
+        let chunk_size = calculate_chunk_size(total_bytes, request.connections);
+        let mut chunks = partition_file(total_bytes, chunk_size);
         let meta_path = DownloadMetadata::meta_path_for(target_path);
 
         let mut start_bytes = 0u64;
@@ -152,13 +154,8 @@ impl DownloadEngine {
         }
 
         let writer = DiskWriter::create_or_open(target_path, is_resuming).await?;
-        let writer_arc = Arc::new(Mutex::new(writer));
-
-        // Preallocate disk space
-        {
-            let mut w = writer_arc.lock().await;
-            w.preallocate(total_bytes).await.ok();
-        }
+        writer.preallocate(total_bytes).await.ok();
+        let writer_arc = Arc::new(writer);
 
         let sidecar_meta = Arc::new(Mutex::new(DownloadMetadata::new(
             &request.url,
@@ -175,6 +172,20 @@ impl DownloadEngine {
             meta.downloaded_bytes = start_bytes;
             meta.save().await.ok();
         }
+
+        let (work_tx, work_rx) = tokio::sync::mpsc::unbounded_channel::<usize>();
+        let mut uncompleted_count = 0usize;
+        for c in &chunks {
+            if !c.is_completed() {
+                work_tx.send(c.index).ok();
+                uncompleted_count += 1;
+            }
+        }
+
+        let remaining_chunks = Arc::new(std::sync::atomic::AtomicUsize::new(uncompleted_count));
+        let active_workers = Arc::new(AtomicU64::new(0));
+        let work_rx = Arc::new(Mutex::new(work_rx));
+        let fatal_error = Arc::new(Mutex::new(None::<DownloadError>));
 
         let downloaded_bytes_counter = Arc::new(AtomicU64::new(start_bytes));
         let chunks_arc = Arc::new(Mutex::new(chunks));
@@ -195,152 +206,157 @@ impl DownloadEngine {
             },
         );
 
-        let active_workers = Arc::new(AtomicU64::new(0));
-
-        loop {
-            // Check if all chunks completed
-            let all_done = {
-                let guard = chunks_arc.lock().await;
-                guard.iter().all(|c| c.is_completed())
-            };
-
-            if all_done {
-                break;
-            }
-
-            // Find pending/failed chunk to process
-            let chunk_to_download = {
-                let mut guard = chunks_arc.lock().await;
-                guard.iter_mut().find_map(|c| {
-                    if c.status == ChunkStatus::Pending || matches!(c.status, ChunkStatus::Failed { .. }) {
-                        c.status = ChunkStatus::Downloading;
-                        Some(c.clone())
-                    } else {
-                        None
+        let spawn_worker = |work_rx: Arc<Mutex<tokio::sync::mpsc::UnboundedReceiver<usize>>>,
+                            work_tx: tokio::sync::mpsc::UnboundedSender<usize>,
+                            client: HttpClient,
+                            url: String,
+                            writer: Arc<DiskWriter>,
+                            counter: Arc<AtomicU64>,
+                            chunks_ref: Arc<Mutex<Vec<Chunk>>>,
+                            active: Arc<AtomicU64>,
+                            remaining: Arc<std::sync::atomic::AtomicUsize>,
+                            fatal: Arc<Mutex<Option<DownloadError>>>,
+                            max_retries: u32| {
+            active.fetch_add(1, Ordering::Relaxed);
+            tokio::spawn(async move {
+                loop {
+                    if fatal.lock().await.is_some() || remaining.load(Ordering::Relaxed) == 0 {
+                        break;
                     }
-                })
-            };
 
-            let current_concurrency = if request.adaptive {
-                adaptive_scheduler.current_concurrency()
-            } else {
-                request.connections
-            };
+                    // Attempt to fetch next chunk from queue
+                    let chunk_idx = {
+                        let mut rx_guard = work_rx.lock().await;
+                        match tokio::time::timeout(Duration::from_millis(200), rx_guard.recv()).await {
+                            Ok(Some(idx)) => idx,
+                            _ => {
+                                if remaining.load(Ordering::Relaxed) == 0 {
+                                    break;
+                                }
+                                continue;
+                            }
+                        }
+                    };
 
-            let active_count = active_workers.load(Ordering::Relaxed) as usize;
+                    let chunk_info = {
+                        let guard = chunks_ref.lock().await;
+                        guard.get(chunk_idx).cloned()
+                    };
 
-            if let Some(chunk) = chunk_to_download {
-                if active_count < current_concurrency {
-                    active_workers.fetch_add(1, Ordering::Relaxed);
+                    let chunk = match chunk_info {
+                        Some(c) => c,
+                        None => continue,
+                    };
 
-                    let client = self.http_client.clone();
-                    let url = remote_meta.final_url.clone();
-                    let writer_clone = writer_arc.clone();
-                    let counter_clone = downloaded_bytes_counter.clone();
-                    let chunks_ref = chunks_arc.clone();
-                    let active_ref = active_workers.clone();
-                    let meta_ref = sidecar_meta.clone();
+                    let req_offset = chunk.current_request_offset();
+                    let fetch_res = client
+                        .fetch_stream(&url, req_offset, Some(chunk.end_offset))
+                        .await;
 
-                    tokio::spawn(async move {
-                        let req_offset = chunk.current_request_offset();
-                        let fetch_res = client
-                            .fetch_stream(&url, req_offset, Some(chunk.end_offset))
-                            .await;
+                    match fetch_res {
+                        Ok((_, _, response)) => {
+                            let mut stream = response.bytes_stream();
+                            let mut current_offset = req_offset;
+                            let mut chunk_success = true;
 
-                        match fetch_res {
-                            Ok((_, _, response)) => {
-                                let mut stream = response.bytes_stream();
-                                let mut current_offset = req_offset;
-                                let mut chunk_success = true;
-
-                                while let Some(chunk_res) = stream.next().await {
-                                    match chunk_res {
-                                        Ok(data) => {
-                                            let data_len = data.len() as u64;
-                                            let mut w = writer_clone.lock().await;
-                                            if w.write_at(current_offset, &data).await.is_err() {
-                                                chunk_success = false;
-                                                break;
-                                            }
-
-                                            current_offset += data_len;
-                                            counter_clone.fetch_add(data_len, Ordering::Relaxed);
-
-                                            let mut guard = chunks_ref.lock().await;
-                                            if let Some(c) = guard.get_mut(chunk.index) {
-                                                c.downloaded_bytes += data_len;
-                                            }
-                                        }
-                                        Err(e) => {
-                                            warn!("Chunk {} download error: {}", chunk.index, e);
+                            while let Some(chunk_res) = stream.next().await {
+                                match chunk_res {
+                                    Ok(data) => {
+                                        let data_len = data.len() as u64;
+                                        // Concurrent zero-lock positional write
+                                        if writer.write_at(current_offset, &data).await.is_err() {
                                             chunk_success = false;
                                             break;
                                         }
-                                    }
-                                }
 
-                                let mut guard = chunks_ref.lock().await;
-                                if let Some(c) = guard.get_mut(chunk.index) {
-                                    if chunk_success && c.downloaded_bytes >= c.total_size() {
-                                        c.status = ChunkStatus::Completed;
-                                    } else {
-                                        let retries = match c.status {
-                                            ChunkStatus::Failed { retries } => retries + 1,
-                                            _ => 1,
-                                        };
-                                        c.status = ChunkStatus::Failed { retries };
+                                        current_offset += data_len;
+                                        counter.fetch_add(data_len, Ordering::Relaxed);
+                                    }
+                                    Err(e) => {
+                                        warn!("Chunk {} download stream error: {}", chunk.index, e);
+                                        chunk_success = false;
+                                        break;
                                     }
                                 }
                             }
-                            Err(e) => {
-                                warn!("Failed to request chunk {}: {}", chunk.index, e);
-                                let mut guard = chunks_ref.lock().await;
-                                if let Some(c) = guard.get_mut(chunk.index) {
+
+                            let mut guard = chunks_ref.lock().await;
+                            if let Some(c) = guard.get_mut(chunk.index) {
+                                let transferred = current_offset - req_offset;
+                                c.downloaded_bytes += transferred;
+
+                                if chunk_success && c.downloaded_bytes >= c.total_size() {
+                                    c.status = ChunkStatus::Completed;
+                                    remaining.fetch_sub(1, Ordering::Relaxed);
+                                } else {
                                     let retries = match c.status {
                                         ChunkStatus::Failed { retries } => retries + 1,
                                         _ => 1,
                                     };
                                     c.status = ChunkStatus::Failed { retries };
+                                    if retries <= max_retries {
+                                        work_tx.send(chunk.index).ok();
+                                    } else {
+                                        let mut f = fatal.lock().await;
+                                        *f = Some(DownloadError::MaxRetriesExceeded {
+                                            max: max_retries,
+                                            last_error: format!("Chunk {} failed after {} attempts", chunk.index, retries),
+                                        });
+                                    }
                                 }
                             }
                         }
-
-                        // Save progress
-                        {
-                            let mut m = meta_ref.lock().await;
-                            let guard = chunks_ref.lock().await;
-                            m.chunks = guard.clone();
-                            m.downloaded_bytes = counter_clone.load(Ordering::Relaxed);
-                            m.save().await.ok();
+                        Err(e) => {
+                            warn!("Failed to request chunk {}: {}", chunk.index, e);
+                            let mut guard = chunks_ref.lock().await;
+                            if let Some(c) = guard.get_mut(chunk.index) {
+                                let retries = match c.status {
+                                    ChunkStatus::Failed { retries } => retries + 1,
+                                    _ => 1,
+                                };
+                                c.status = ChunkStatus::Failed { retries };
+                                if retries <= max_retries {
+                                    work_tx.send(chunk.index).ok();
+                                } else {
+                                    let mut f = fatal.lock().await;
+                                    *f = Some(DownloadError::MaxRetriesExceeded {
+                                        max: max_retries,
+                                        last_error: format!("Chunk {} failed after {} attempts: {}", chunk.index, retries, e),
+                                    });
+                                }
+                            }
                         }
-
-                        active_ref.fetch_sub(1, Ordering::Relaxed);
-                    });
-                } else {
-                    // Revert chunk status back to pending since worker limit reached
-                    let mut guard = chunks_arc.lock().await;
-                    if let Some(c) = guard.get_mut(chunk.index) {
-                        c.status = ChunkStatus::Pending;
                     }
-                    tokio::time::sleep(Duration::from_millis(50)).await;
                 }
-            } else if active_count > 0 {
-                tokio::time::sleep(Duration::from_millis(100)).await;
-            } else {
-                // No active workers and no pending chunks -> check for persistent failures
-                let guard = chunks_arc.lock().await;
-                let failed_count = guard
-                    .iter()
-                    .filter(|c| matches!(c.status, ChunkStatus::Failed { retries } if retries >= request.max_retries))
-                    .count();
+                active.fetch_sub(1, Ordering::Relaxed);
+            });
+        };
 
-                if failed_count > 0 {
-                    return Err(DownloadError::MaxRetriesExceeded {
-                        max: request.max_retries,
-                        last_error: format!("{} chunks failed repeatedly", failed_count),
-                    });
-                }
+        let initial_workers = request.connections.max(1);
+        for _ in 0..initial_workers {
+            spawn_worker(
+                work_rx.clone(),
+                work_tx.clone(),
+                self.http_client.clone(),
+                remote_meta.final_url.clone(),
+                writer_arc.clone(),
+                downloaded_bytes_counter.clone(),
+                chunks_arc.clone(),
+                active_workers.clone(),
+                remaining_chunks.clone(),
+                fatal_error.clone(),
+                request.max_retries,
+            );
+        }
+
+        let mut last_save = Instant::now();
+
+        while remaining_chunks.load(Ordering::Relaxed) > 0 {
+            if let Some(err) = fatal_error.lock().await.take() {
+                return Err(err);
             }
+
+            tokio::time::sleep(Duration::from_millis(100)).await;
 
             // Emit Progress Event
             let downloaded = downloaded_bytes_counter.load(Ordering::Relaxed);
@@ -358,9 +374,26 @@ impl DownloadEngine {
             };
 
             let percentage = Some((downloaded as f64 / total_bytes as f64) * 100.0);
+            let active = active_workers.load(Ordering::Relaxed) as usize;
 
             if request.adaptive {
-                adaptive_scheduler.evaluate(current_speed);
+                if let ConcurrencyDecision::Increase(new_concurrency) = adaptive_scheduler.evaluate(current_speed) {
+                    if active < new_concurrency && remaining_chunks.load(Ordering::Relaxed) > active {
+                        spawn_worker(
+                            work_rx.clone(),
+                            work_tx.clone(),
+                            self.http_client.clone(),
+                            remote_meta.final_url.clone(),
+                            writer_arc.clone(),
+                            downloaded_bytes_counter.clone(),
+                            chunks_arc.clone(),
+                            active_workers.clone(),
+                            remaining_chunks.clone(),
+                            fatal_error.clone(),
+                            request.max_retries,
+                        );
+                    }
+                }
             }
 
             emit(DownloadEvent::Progress(DownloadProgress {
@@ -371,15 +404,22 @@ impl DownloadEngine {
                 average_speed_bps: current_speed,
                 eta,
                 percentage,
-                active_connections: active_workers.load(Ordering::Relaxed) as usize,
+                active_connections: active,
             }));
+
+            // Periodically save sidecar metadata every 2 seconds
+            if last_save.elapsed() >= Duration::from_secs(2) {
+                last_save = Instant::now();
+                let mut m = sidecar_meta.lock().await;
+                let guard = chunks_arc.lock().await;
+                m.chunks = guard.clone();
+                m.downloaded_bytes = downloaded;
+                m.save().await.ok();
+            }
         }
 
-        // Flush & cleanup
-        {
-            let mut w = writer_arc.lock().await;
-            w.sync_all().await?;
-        }
+        // Flush & sync all to disk
+        writer_arc.sync_all().await?;
 
         let m = sidecar_meta.lock().await;
         m.cleanup().await.ok();
@@ -431,7 +471,7 @@ impl DownloadEngine {
             false
         };
 
-        let mut writer = DiskWriter::create_or_open(target_path, is_resuming).await?;
+        let writer = DiskWriter::create_or_open(target_path, is_resuming).await?;
         if let Some(total) = remote_meta.content_length {
             writer.preallocate(total).await.ok();
         }
